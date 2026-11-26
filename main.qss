@@ -1,0 +1,15 @@
+* {border: 1px solid; font-family: maple mono;}
+QLabel{
+    width: 100%;
+    height: auto;
+    font-size: 25px;
+  }
+QComboBox {
+    color: red;
+  }
+
+QPushButton {
+    color: red;
+    font-size: 30px;
+    padding: 10px;
+  }
