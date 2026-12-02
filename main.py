@@ -60,7 +60,8 @@ class MainWindow(QMainWindow):
         mainLayout.addWidget(buttonContainer, 2,1)
 
     def addbuttons(self):
-        Path("./MacroPad-V2.ino")
+        file = Path("./MacroPad-V2.ino")
+        print(file.read_text())
 
 app = QApplication()
 with open("main.qss", "r") as f:
