@@ -1,6 +1,7 @@
-import subprocess
+from pathlib import Path
 from PySide6.QtWidgets import QApplication, QMainWindow, QLabel, QVBoxLayout, QHBoxLayout, QPushButton, QComboBox, QWidget, QGridLayout, QListWidget, QScrollArea
 from PySide6.QtCore import QWaitCondition, Qt
+from PySide6.QtGui import QDrag
 
 
 class MainWindow(QMainWindow):
@@ -38,6 +39,7 @@ class MainWindow(QMainWindow):
             label = QLabel(i)
             option.addItems(["A", "B", "C", "D"])
             # option.addItems([i])
+            option.currentTextChanged.connect(self.addbuttons)
             optionsLayout.addWidget(label)
             optionsLayout.addWidget(option)
 
@@ -54,8 +56,11 @@ class MainWindow(QMainWindow):
 
         mainLayout.addWidget(header, 1, 1)
         mainLayout.addWidget(optionsContainer, 1, 2, 2, 2)
+        # mainLayout.addWidget(optionsContainer, 1, 2, 2, 2, 2, 3, 2, 4)
         mainLayout.addWidget(buttonContainer, 2,1)
 
+    def addbuttons(self):
+        Path("./MacroPad-V2.ino")
 
 app = QApplication()
 with open("main.qss", "r") as f:
