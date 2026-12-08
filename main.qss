@@ -1,15 +1,40 @@
 * {border: 1px solid; font-family: maple mono;}
-QLabel{
-    width: 100%;
-    height: auto;
+
+QLabel#header{
     font-size: 25px;
+    font-weight: bold;
+    color: orange;
   }
 
-QPushButton {
-    color: red;
+QLabel#uplaodStatus {
+    font-size: 13px;
+    color: black;
+    padding: 0;
+    margin: 0;
+  }
+
+QComboBox#options {
+    font-size: 20px;
+    font-weight: bold;
+  }
+QComboBox::item {
+  }
+QComboBox::item:selected {
+    background-color: dodgerblue;
+    padding: 0;
+    margin: 0;
+    text-align: center;
+  }
+
+QPushButton#button {
     font-size: 30px;
-    padding: 10px;
-    width: 40px;
-    height: 25px;
+    color: dodgerblue;
     border-radius: 50%;
+    background color: skyblue;
+  }
+
+QPushButton#uploadButton {
+    font-size: 20px;
+    background-color: dodgerblue;
+    padding: 5px;
   }

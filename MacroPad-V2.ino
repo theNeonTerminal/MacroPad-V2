@@ -1,15 +1,4 @@
-#define USE_USB 0
-
-#if USE_USB
-  #include "USB.h"
-  #include "USBHIDKeyboard.h"
-
-  USBHIDKeyboard Keyboard;
-#else
-  #include <BleKeyboard.h>
-
-  BleKeyboard Keyboard("MacroPAD V2", "theNeonTerminal", 0);
-#endif
+#include "mapping.h"
 
 const int clk = 36, dt = 39, bt = 34, numberOfButtons = 10;
 int counter = 50, prevStateCLK, currStateCLK; // Rotary encoder variables
@@ -22,9 +11,7 @@ String encdir = "";
 void setup() {
     Serial.begin(115200);
 
-    for (int i = 0; i < numberOfButtons; i++) {
-        pinMode(buttons[i], INPUT_PULLUP);
-    }
+    for (int i = 0; i < numberOfButtons; i++) { pinMode(buttons[i], INPUT_PULLUP); }
 
     pinMode(clk, INPUT);
     pinMode(dt, INPUT);
@@ -83,7 +70,7 @@ bool detectButtonPress(uint8_t pin) {
     return false;
 }
 
-void readRotoary() {
+void readRotary() {
     currStateCLK = digitalRead(clk);
 
     if (currStateCLK != prevStateCLK) {
@@ -106,43 +93,3 @@ void readRotoary() {
     prevStateCLK = currStateCLK;
 }
 
-// To be modified by Python later on
-
-// Rotary Encoder Functions
-
-void rotCW() {
-    Serial.println("Rotary CW");
-    Keyboard.write(KEY_MEDIA_VOLUME_UP);
-}
-
-void rotCCW() {
-    Serial.println("Rotary CCW");
-    Keyboard.write(KEY_MEDIA_VOLUME_DOWN);
-}
-
-void rotButton() {}
-
-// Button Functions
-
-void b1()  { Serial.println("Button 1"); }
-void b2()  { Serial.println("Button 2"); }
-void b3()  { Serial.println("Button 3"); }
-void b4()  { Serial.println("Button 4"); }
-void b5()  { Serial.println("Button 5"); }
-void b6()  { Serial.println("Button 6"); }
-void b7()  { Serial.println("Button 7"); }
-void b8()  { Serial.println("Button 8"); }
-void b9()  { Serial.println("Button 9"); }
-void b10() { Serial.println("Button 10"); }
-
-void (*b[])() = {b1, b2, b3, b4, b5, b6, b7, b8, b9, b10};
-
-void readButtons() {
-    for (int i = 0; i < numberOfButtons; i++) {
-        if (detectButtonPress(buttons[i])) {
-            b[i]();
-        }
-    }
-
-    readRotoary();
-}
