@@ -3,6 +3,7 @@ import time
 from pynput import keyboard
 from PySide6.QtWidgets import QApplication, QMainWindow, QLabel, QVBoxLayout, QPushButton, QComboBox, QWidget, QGridLayout, QScrollArea
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QCloseEvent
 
 class RecordWindow(QWidget):
     updateLabel = Signal(str)
@@ -10,12 +11,37 @@ class RecordWindow(QWidget):
         super().__init__()
         mainLayout = QGridLayout(self)
         self.setLayout(mainLayout)
+        self.setWindowTitle("Macro Recorder Window")
 
         self.events = [[]]
         self.current = 0
         self.pressTimes = {}
+        self.waitTimes = []
         self.newText = ""
 
+        # adding prev macros
+        # with open("macro.json", "r", encoding="utf-8") as file:
+        #     try:
+        #         self.savedMacros = json.load(file)
+        #     except json.JSONDecodeError:
+        #         self.savedMacros = {}
+        #
+        # macroName = f"m{len(self.savedMacros)+1}"
+        # self.savedMacros[macroName] = self.events[self.current]
+
+        try:
+            with open("macro.json", "r", encoding="utf-8") as file:
+                self.savedMacros = json.load(file)
+                if not isinstance(self.savedMacros, dict):
+                    self.savedMacros = {}
+        except (FileNotFoundError, json.JSONDecodeError):
+            self.savedMacros = {}
+
+        self.events = [list(events) for events in self.savedMacros.values() if isinstance(events, list)]
+        self.events.append([])
+        self.current = len(self.events)-1
+
+        # stuff
         self.mainLabel = QLabel("Record Macro")
         self.mainLabel.setAlignment(Qt.AlignCenter)
         endButton = QPushButton("Save Macro")
@@ -39,7 +65,12 @@ class RecordWindow(QWidget):
         # try: self.events[self.current].append({"key":format(key.char), "action": "pressed"}); print(format(key.char), "pressed")
         # except: self.events[self.current].append({"key":format(key), "action": "pressed"}); print(format(key), "pressed")
         keyStr = str(key)
-        if (keyStr not in self.pressTimes): self.pressTimes[keyStr] = time.time()
+        if (keyStr not in self.pressTimes): self.pressTimes[keyStr] = time.monotonic()
+
+        if len(self.waitTimes) != 0:
+            self.waitTimes.append(round(time.monotonic() - self.waitTimes[-1], 4))
+            self.waitTimes.pop(-2)
+            self.events[self.current].append({"waitTime": self.waitTimes[-1]})
 
     def on_release(self, key):
         # self.events[self.current].append({"key":format(key), "time": (time.time()- self.timer)})
@@ -47,39 +78,40 @@ class RecordWindow(QWidget):
         # self.newText += f"{self.events[self.current][-1]['key']} + "
         # self.mainLabel.setText(self.newText)
         keyStr = str(key)
-        startTime = self.pressTimes.pop(keyStr, time.time())
-        duration = round(time.time() - startTime, 4)
+        startTime = self.pressTimes.pop(keyStr, time.monotonic())
+        duration = round(time.monotonic() - startTime, 4)
+
+        self.waitTimes.append(time.monotonic())
 
         self.events[self.current].append({"key": keyStr, "time": duration})
         self.newText += f"{keyStr} + "
         self.updateLabel.emit(self.newText)
 
     def addMacro(self):
-        with open("macro.json", "r", encoding="utf-8") as file:
-            try:
-                savedMacros = json.load(file)
-            except json.JSONDecodeError:
-                savedMacros = {}
-
-        macroName = f"m{len(savedMacros)+1}"
-        savedMacros[macroName] = self.events[self.current]
-
         with open("macro.json", "w", encoding="utf-8") as file:
-            json.dump(savedMacros, file, indent=4)
+            json.dump(self.savedMacros, file, indent=4)
         self.events.append([])
         self.current += 1
         self.newText = ""
+        print(self.events)
         self.mainLabel.setText(self.newText)
 
     def resetMacro(self):
         self.events[-1] = []
+        self.waitTimes.clear()
+        self.pressTimes.clear()
         self.newText = ""
+        print(self.events)
         self.mainLabel.setText(self.newText)
 
-app = QApplication()
-with open("main.qss", "r") as f:
-    _style = f.read()
-    app.setStyleSheet(_style)
-window = RecordWindow()
-window.show()
-app.exec()
+    def closeEvent(self, event:QCloseEvent) -> None:
+        print("window closed")
+        self.listener.stop()
+
+# app = QApplication()
+# with open("main.qss", "r") as f:
+#     _style = f.read()
+#     app.setStyleSheet(_style)
+# window = RecordWindow()
+# window.show()
+# app.exec()

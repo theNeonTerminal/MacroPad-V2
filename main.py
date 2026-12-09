@@ -1,66 +1,71 @@
-from pathlib import Path
 import subprocess
 import json
 from pynput import keyboard
-from PySide6.QtWidgets import QApplication, QMainWindow, QLabel, QVBoxLayout, QPushButton, QComboBox, QWidget, QGridLayout, QScrollArea
+from recorder import RecordWindow
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QMainWindow, QLabel, QVBoxLayout, QPushButton, QComboBox, QWidget, QGridLayout, QScrollArea
+from addCode import *
 from PySide6.QtCore import Qt
 
 class MainWindow(QMainWindow):
+    def openRecordMacro(self, checked):
+        self.w.show()
+
     def __init__(self):
         super().__init__()
-
+        self.w = RecordWindow()
         self.setWindowTitle("MacroPad V2")
 
         container = QWidget()
         self.setCentralWidget(container)
         mainLayout = QGridLayout(container)
 
-        header = QLabel("MacroPad V2 Software settings")
-        header.setAlignment(Qt.AlignCenter)
-        header.setObjectName("header")
 
-        # options = QListWidget()
-        optionsContainer = QWidget()
-        optionsMainLayout = QVBoxLayout(optionsContainer)
-
-        scroll = QScrollArea()
-        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        scroll.setWidgetResizable(True)
-
-        scrollContent = QWidget()
-        optionsLayout = QVBoxLayout(scrollContent)
-        scroll.setWidget(scrollContent)
-        optionsMainLayout.addWidget(scroll)
-
-        # macros = []
-        # with open("macro.json", "r", encoding='utf-8') as file:
-        #     data = json.load(file)
-        #     macros.append(data)
-        # print(macros[0]["m1"])
-
-        options = ["Slack", "KiCad", "FreeCAD", "Web Broswer", "OBS Studio"]
-        options2 = [
+        self.options = ["Slack", "KiCad", "FreeCAD", "Web Broswer", "OBS Studio", "Special Keys", "Custom Macros"]
+        self.options2 = [
             ["Home", "Activity", "DMs", "Files", "ToDo s"],
             ["Schematic Editor", "PCB Editor", "Symbol Editor", "Footprint Editor", "Gerber Viewer", "Image Converter", "Caculator Tools", "Drawing Sheet Editor", "Plugin and Content Manager"],
             ["Parametric Body", "Assembly", "2d Draft", "BIM/Architecture", "Empty File", "Open File"],
             ["Youtube", "Google", "GMail"],
             ["Profile 1", "Profile 2"],
+            ["Volume UP", "Volume DOWN", "Mute Volume", "Next Media", "Previous Media", "Pause Media", "Home", "Caculator", "Broswer", "Back", "Next", "Scroll UP", "Scroll DOWN"],
+            (list(self.w.savedMacros.keys()))
             ]
+        self.currentOption = 0
+        self.buttonFunctions = {}
+        try:
+            with open("config.json", "r", encoding="utf-8") as file:
+                self.buttonFunctions = json.load(file)
+                if not isinstance(self.buttonFunctions, dict):
+                    self.buttonFunctions = {}
+        except (FileNotFoundError, json.JSONDecodeError):
+            self.buttonFunctions = {}
 
-        currentOption = ""
+        header = QLabel("MacroPad V2 Software settings")
+        header.setAlignment(Qt.AlignCenter)
+        header.setObjectName("header")
 
-        for i in range(len(options)):
-            option = QComboBox()
-            label = QLabel(options[i])
-            option.addItems(options2[i])
-            option.currentTextChanged.connect(self.addbuttons)
-            optionsLayout.addWidget(label)
-            optionsLayout.addWidget(option)
+
+        # add buttons function
+        addContainer = QWidget()
+        addLayout = QGridLayout(addContainer)
+        self.addButton = QPushButton("Add Function")
+        self.addButton.clicked.connect(self.addbuttons)
+        self.buttonOptions = QComboBox()
+        self.buttonOptions.addItems(["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "BRot", "RotCW", "RotCCW"])
+        self.appOptions = QComboBox()
+        self.appOptions.addItems(self.options)
+        self.appOptions.currentIndexChanged.connect( lambda i: ( setattr(self, "currentOption", i), self.taskOptions.clear(), self.taskOptions.addItems(self.options2[i]), ) )
+        self.taskOptions = QComboBox()
+        self.taskOptions.addItems(self.options2[self.currentOption])
+        addLayout.addWidget(self.addButton, 2, 2)
+        addLayout.addWidget(self.buttonOptions, 2, 1)
+        addLayout.addWidget(self.appOptions, 1, 1)
+        addLayout.addWidget(self.taskOptions, 1, 2)
+
 
         recordButton = QPushButton("Record custom Macro")
         recordButton.clicked.connect(self.openRecordMacro)
-        optionsLayout.addWidget(recordButton)
+        addLayout.addWidget(recordButton, 3, 1, 1, 2)
 
         buttonContainer = QWidget()
         buttonLayout = QGridLayout(buttonContainer)
@@ -71,24 +76,46 @@ class MainWindow(QMainWindow):
         uploadButton.setObjectName("uploadButton")
         uploadStatusContainer = QWidget()
         uploadStatusContainer.setObjectName("uplaodStatus")
+        self.outputLabel = QLabel()
+        self.outputLabel.setWordWrap(True)
         self.uploadStatusLayout = QVBoxLayout(uploadStatusContainer)
+        self.uploadStatusLayout.addWidget(self.outputLabel)
 
+        self.counter=0
         for i in range(1,4+1):
             for j in range(1,3+1):
                 if not (j == 1 and i > 2):
-                    button = QPushButton("X")
-                    button.setObjectName("button")
+                    self.counter+=1
+                    button = QPushButton(str(self.counter))
+                    button.setObjectName(f"button {self.counter}")
                     buttonLayout.addWidget(button, j, i)
 
-        mainLayout.addWidget(header, 1, 1)
-        mainLayout.addWidget(optionsContainer, 1, 2, 4, 2)
+        mainLayout.addWidget(header, 1, 1, 1, 2)
+        mainLayout.addWidget(addContainer, 2, 2)
         mainLayout.addWidget(buttonContainer, 2, 1)
-        mainLayout.addWidget(uploadButton, 3, 1)
-        mainLayout.addWidget(uploadStatusContainer, 4, 1)
+        mainLayout.addWidget(uploadButton, 3, 1, 1, 2)
+        mainLayout.addWidget(uploadStatusContainer, 4, 1, 1, 2)
 
     def addbuttons(self):
-        configJSON = Path("./config.json")
-        
+        appI = self.appOptions.currentIndex()
+        taskI = self.taskOptions.currentIndex()
+        btnI = self.buttonOptions.currentIndex()
+
+        app = self.options[appI]
+        task = self.options2[appI][taskI]
+        print(app, task, btnI+1)
+        btn = self.findChild(QPushButton, str(f"button {btnI+1}"))
+
+        if btn:
+            btn.setText(f"{app}\n{task}")
+            self.buttonFunctions[f"b{btnI+1}"] = f"{app},{task}"
+            print(self.buttonFunctions)
+            with open("config.json", "w", encoding="utf-8") as file:
+                json.dump(self.buttonFunctions, file, indent=4)
+                print(self.buttonFunctions)
+                print("wrote to file")
+
+
         # lines = file.read_text().splitlines()
         # if 0 < lineb1 <= len(lines):
         #     lines[lineb1-1] = new_line
@@ -99,42 +126,6 @@ class MainWindow(QMainWindow):
         command = "arduino-cli compile -b esp32:esp32:esp32s3"
         commandUpload = "arduino-cli compile --upload --fqbn esp32:esp32:esp32 --port /dev/ttyUSB0"
         output = subprocess.check_output(command, shell=True, text=True)
-        outputLabel = QLabel(str(output))
-        outputLabel.setWordWrap(True)
-        self.uploadStatusLayout.addWidget(outputLabel)
-
-    def openRecordMacro(self, checked):
-        self.w = RecordWindow()
-        self.w.show()
-
-class RecordWindow(QWidget):
-    def __init__(self):
-        super().__init__()
-        mainLayout = QGridLayout(self)
-        self.setLayout(mainLayout)
-
-        self.showMacro()
-        mainLabel = QLabel("Record Macro")
-        mainLabel.setAlignment(Qt.AlignCenter)
-        endButton = QPushButton("End Macro")
-        resetButton = QPushButton("Reset Macro")
-
-        mainLayout.addWidget(mainLabel, 0, 0, 1, 2)
-
-        mainLayout.addWidget(endButton, 2, 0)
-        mainLayout.addWidget(resetButton, 2, 1)
-
-    def showMacro(self):
-        self.listener = keyboard.Listener(on_press=self.on_press, on_release=self.on_release)
-        self.listener.start()
-
-    def on_press(key):
-        try: print('alphanumeric key {0} pressed'.format(key.char))
-        except AttributeError: print('special key {0} pressed'.format(key))
-
-    def on_release(key):
-        print('{0} released'.format(key))
-        if key == keyboard.Key.esc: return False
 
 app = QApplication()
 with open("main.qss", "r") as f:
