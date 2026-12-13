@@ -1,15 +1,42 @@
 {
-    "b1": "Slack,Home",
-    "b2": "",
-    "b3": "",
-    "b4": "Slack,Home",
-    "b5": "",
-    "b6": "",
-    "b7": "OBS Studio,Profile 1",
-    "b8": "Special Keys,Previous Media",
-    "b9": "",
-    "b10": "Web Broswer,Google",
-    "b11": "",
-    "rotCW": "",
-    "rotCCW": ""
+    "b1": {
+        "app": "Slack",
+        "task": "Home"
+    },
+    "b2": {
+        "app": "KiCad",
+        "task": "SchematicEditor"
+    },
+    "b5": {
+        "app": "Broswer",
+        "task": "Google"
+    },
+    "b8": {
+        "app": "Special Keys",
+        "task": "VolumeUP"
+    },
+    "b9": {
+        "app": "Special Keys",
+        "task": "VolumeDOWN"
+    },
+    "b10": {
+        "app": "OBS Studio",
+        "task": "Profile2"
+    },
+    "b7": {
+        "app": "Special Keys",
+        "task": "MuteVolume"
+    },
+    "b6": {
+        "app": "Broswer",
+        "task": "GMail"
+    },
+    "b4": {
+        "app": "Broswer",
+        "task": "Google"
+    },
+    "b3": {
+        "app": "FreeCAD",
+        "task": "ParametricBody"
+    }
 }

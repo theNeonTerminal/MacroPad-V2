@@ -1,7 +1,7 @@
 import json
 import time
 from pynput import keyboard
-from PySide6.QtWidgets import QApplication, QMainWindow, QLabel, QVBoxLayout, QPushButton, QComboBox, QWidget, QGridLayout, QScrollArea
+from PySide6.QtWidgets import QLabel, QWidget, QGridLayout, QPushButton
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QCloseEvent
 
@@ -20,14 +20,14 @@ class RecordWindow(QWidget):
         self.newText = ""
 
         # adding prev macros
-        # with open("macro.json", "r", encoding="utf-8") as file:
-        #     try:
-        #         self.savedMacros = json.load(file)
-        #     except json.JSONDecodeError:
-        #         self.savedMacros = {}
-        #
-        # macroName = f"m{len(self.savedMacros)+1}"
-        # self.savedMacros[macroName] = self.events[self.current]
+        with open("macro.json", "r", encoding="utf-8") as file:
+            try:
+                self.savedMacros = json.load(file)
+            except json.JSONDecodeError:
+                self.savedMacros = {}
+
+        macroName = f"m{len(self.savedMacros)+1}"
+        self.savedMacros[macroName] = self.events[self.current]
 
         try:
             with open("macro.json", "r", encoding="utf-8") as file:
@@ -55,7 +55,7 @@ class RecordWindow(QWidget):
         self.mainLabel.setText(str(self.events[0]))
         self.mainLabel.setWordWrap(True)
 
-        self.listener = keyboard.Listener(on_press=self.on_press, on_release=self.on_release)
+        self.listener = keyboard.Listener( on_press=self.on_press, on_release=self.on_release)
         self.listener.start()
 
         mainLayout.addWidget(endButton, 2, 0)
@@ -64,6 +64,10 @@ class RecordWindow(QWidget):
     def on_press(self, key):
         # try: self.events[self.current].append({"key":format(key.char), "action": "pressed"}); print(format(key.char), "pressed")
         # except: self.events[self.current].append({"key":format(key), "action": "pressed"}); print(format(key), "pressed")
+        if self.listener == None or not self.listener.is_alive():
+            self.listener = keyboard.Listener(on_press=self.on_press, on_release=self.on_release)
+            self.listener.start()
+
         keyStr = str(key)
         if (keyStr not in self.pressTimes): self.pressTimes[keyStr] = time.monotonic()
 
@@ -88,12 +92,17 @@ class RecordWindow(QWidget):
         self.updateLabel.emit(self.newText)
 
     def addMacro(self):
+        macroName = f"m{len(self.savedMacros) + 1}"
+
+        self.savedMacros[macroName] = self.events[self.current].copy()
+
         with open("macro.json", "w", encoding="utf-8") as file:
             json.dump(self.savedMacros, file, indent=4)
+
         self.events.append([])
         self.current += 1
+
         self.newText = ""
-        print(self.events)
         self.mainLabel.setText(self.newText)
 
     def resetMacro(self):
@@ -104,9 +113,11 @@ class RecordWindow(QWidget):
         print(self.events)
         self.mainLabel.setText(self.newText)
 
-    def closeEvent(self, event:QCloseEvent) -> None:
-        print("window closed")
-        self.listener.stop()
+    def closeEvent(self, event: QCloseEvent) -> None:
+        if self.listener and self.listener.is_alive():
+            self.listener.stop()
+
+        event.accept()
 
 # app = QApplication()
 # with open("main.qss", "r") as f:

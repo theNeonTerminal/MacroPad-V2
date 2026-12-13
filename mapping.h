@@ -20,19 +20,19 @@ char OS[10] = "Linux";
 // Rotary Encoder Functions
 void rotCW() { Serial.println("Rotary CW"); Keyboard.write(KEY_MEDIA_VOLUME_UP); }
 void rotCCW() { Serial.println("Rotary CCW"); Keyboard.write(KEY_MEDIA_VOLUME_DOWN); }
-void rotButton() {}
+void b0() {}
 
 // Button Functions
-void b1()  { Keyboard.write('r'); }
-void b2()  { openBrowserYoutube; }
-void b3()  { Serial.println("Button 3"); }
-void b4()  { Serial.println("Button 4"); }
-void b5()  { Serial.println("Button 5"); }
-void b6()  { Serial.println("Button 6"); }
-void b7()  { Serial.println("Button 7"); }
-void b8()  { Serial.println("Button 8"); }
-void b9()  { Serial.println("Button 9"); }
-void b10() { Serial.println("Button 10"); }
+void b1() { openSlackHome(); }
+void b2() { openKiCadSchematicEditor(); }
+void b3() { openFreeCADParametricBody(); }
+void b4() { openBroswerGoogle(); }
+void b5() { openBroswerGoogle(); }
+void b6() { openBroswerGMail(); }
+void b7() { Keyboard.write(KEY_MEDIA_MUTE); }
+void b8() { Keyboard.write(KEY_MEDIA_VOLUME_UP); }
+void b9() { Keyboard.write(KEY_MEDIA_VOLUME_DOWN); }
+void b10() { openOBS_2(); }
 
 void (*b[])() = {b1, b2, b3, b4, b5, b6, b7, b8, b9, b10};
 
@@ -48,11 +48,11 @@ void openMenuWindows(){Keyboard.press(KEY_LEFT_GUI); delay(1000);}
 void checkOS () {if (strcmp(OS, "Linux") == 0) openMenuLinux(); else if (strcmp(OS, "Windows") == 0) openMenuWindows(); else if (strcmp(OS, "Mac") == 0) openMenuMac();}
 
 void openKiCad() {checkOS(); Keyboard.print("Kicad"); Keyboard.press(KEY_END); Keyboard.releaseAll();}
-void openKiCadSchematic() {checkOS(); Keyboard.releaseAll();}
-void openKiCadPCB() {checkOS(); Keyboard.releaseAll();}
-void openKiCadSymbol() {checkOS(); Keyboard.releaseAll();}
-void openKicadFootprint() {checkOS(); Keyboard.releaseAll();}
-void openKiCadCaclulator() {checkOS(); Keyboard.releaseAll();}
+void openKiCadSchematicEditor() {checkOS(); Keyboard.releaseAll();}
+void openKiCadPCBEditor() {checkOS(); Keyboard.releaseAll();}
+void openKiCadSymbolEditor() {checkOS(); Keyboard.releaseAll();}
+void openKicadFootprintEditor() {checkOS(); Keyboard.releaseAll();}
+void openKiCadCaclulatorTools() {checkOS(); Keyboard.releaseAll();}
 void openKiCadGerberViewer() {checkOS(); Keyboard.releaseAll();}
 void openKiCadImageConverter() {checkOS(); Keyboard.releaseAll();}
 void openKiCadPlugins() {checkOS(); Keyboard.releaseAll();}
