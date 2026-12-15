@@ -1,9 +1,7 @@
 #include "mapping.h"
 
-const int clk = 36, dt = 39, bt = 34, numberOfButtons = 10;
+const int clk = 36, dt = 39, bt = 34;
 int counter = 50, prevStateCLK, currStateCLK; // Rotary encoder variables
-
-const int8_t buttons[numberOfButtons] = {15, 16, 17, 18, 19, 21, 22, 23, 4, 5};
 const int rgb = 12;
 
 String encdir = "";
@@ -19,57 +17,27 @@ void setup() {
 
     prevStateCLK = digitalRead(clk);
 
+    Keyboard.begin();
+
     #if USE_USB
+        Consumer.begin();
         USB.begin();
     #endif
-
-    Keyboard.begin();
 }
 
 void loop() {
     #if USE_USB
         readButtons();
+        readRotary();
     #else
         if (Keyboard.isConnected()) {
             readButtons();
+            readRotary();
         }
     #endif
 }
 
 // Extra Functions
-
-bool detectButtonPress(uint8_t pin) {
-    // Simple function to detect keystrokes
-    static unsigned long lastTrigger[40] = {0};
-    static bool wasPressed[40] = {false};
-
-    const unsigned long repeatInterval = 300;
-
-    if (pin >= 40) return false;
-
-    bool pressed = (digitalRead(pin) == LOW);
-
-    if (!pressed) {
-        wasPressed[pin] = false;
-        return false;
-    }
-
-    // First press
-    if (!wasPressed[pin]) {
-        wasPressed[pin] = true;
-        lastTrigger[pin] = millis();
-        return true;
-    }
-
-    // Repeated triggers while held
-    if (millis() - lastTrigger[pin] >= repeatInterval) {
-        lastTrigger[pin] = millis();
-        return true;
-    }
-
-    return false;
-}
-
 void readRotary() {
     currStateCLK = digitalRead(clk);
 
@@ -77,11 +45,11 @@ void readRotary() {
         if (digitalRead(dt) != currStateCLK) {
             counter--;
             encdir = "CCW";
-            rotCCW();
+            b11();
         } else {
             counter++;
             encdir = "CW";
-            rotCW();
+            b12();
         }
 
         Serial.print("Direction: ");
@@ -90,6 +58,7 @@ void readRotary() {
         Serial.println(counter);
     }
 
+    if (detectButtonPress(bt)) b13();
+
     prevStateCLK = currStateCLK;
 }
-

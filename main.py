@@ -1,11 +1,17 @@
+import os
+import sys
 import subprocess
 import json
-from pynput import keyboard
+from addCode import addCode
 from recorder import RecordWindow
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QMainWindow, QLabel, QVBoxLayout, QPushButton, QComboBox, QWidget, QGridLayout, QScrollArea
-from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QMainWindow, QLabel, QVBoxLayout, QPushButton, QComboBox, QWidget, QGridLayout, QScrollArea
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtSerialPort import QSerialPortInfo
+
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 class MainWindow(QMainWindow):
+
     def openRecordMacro(self, checked): self.w.show()
 
     def __init__(self):
@@ -18,15 +24,15 @@ class MainWindow(QMainWindow):
         mainLayout = QGridLayout(container)
 
 
-        self.options = ["Slack", "KiCad", "FreeCAD", "Broswer", "OBS Studio", "Special Keys", "Custom Macros"]
+        self.options = ["Slack", "KiCad", "FreeCAD", "Browser", "OBS Studio", "Special Keys"]
         self.options2 = [
             ["Home", "Activity", "DMs", "Files", "ToDo s"],
             ["Schematic Editor", "PCB Editor", "Symbol Editor", "Footprint Editor", "Gerber Viewer", "Image Converter", "Calculator Tools", "Drawing Sheet Editor", "Plugin and Content Manager"],
             ["Parametric Body", "Assembly", "2d Draft", "BIM", "Empty File", "Open File"],
             ["Youtube", "Google", "GMail"],
             ["Profile 1", "Profile 2"],
-            ["Volume UP", "Volume DOWN", "Mute Volume", "Next Media", "Previous Media", "Pause Media", "Home", "Calculator", "Broswer", "Back", "Next", "Scroll UP", "Scroll DOWN"],
-            (list(self.w.savedMacros.keys()))
+            ["Volume UP", "Volume DOWN", "Mute Volume", "Next Media", "Previous Media", "Pause Media", "Home", "Calculator", "Browser", "Back", "Next", "Scroll UP", "Scroll DOWN"],
+            # (list(self.w.savedMacros.keys()))
             ]
         self.currentOption = 0
         self.buttonFunctions = {}
@@ -37,6 +43,10 @@ class MainWindow(QMainWindow):
                     self.buttonFunctions = {}
         except (FileNotFoundError, json.JSONDecodeError):
             self.buttonFunctions = {}
+
+        self.settings = self.buttonFunctions.pop("settings", {})
+        self.settings.setdefault("os", "Linux")
+        self.settings.setdefault("mode", "Bluetooth")
 
         header = QLabel("MacroPad V2 Software settings")
         header.setAlignment(Qt.AlignCenter)
@@ -49,7 +59,7 @@ class MainWindow(QMainWindow):
         self.addButton = QPushButton("Add Function")
         self.addButton.clicked.connect(self.addbuttons)
         self.buttonOptions = QComboBox()
-        self.buttonOptions.addItems(["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "BRot", "RotCW", "RotCCW"])
+        self.buttonOptions.addItems(["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "RotCCW", "RotCW", "RotButton"])
         self.appOptions = QComboBox()
         self.appOptions.addItems(self.options)
         self.appOptions.currentIndexChanged.connect( lambda i: ( setattr(self, "currentOption", i), self.taskOptions.clear(), self.taskOptions.addItems(self.options2[i]), ) )
@@ -58,8 +68,18 @@ class MainWindow(QMainWindow):
 
         self.os = QComboBox()
         self.os.addItems(["Windows", "MacOS", "Linux"])
+        self.os.setCurrentText(self.settings["os"])
+        self.os.currentTextChanged.connect(self.saveConfig)
         self.mode = QComboBox()
         self.mode.addItems(["Wired", "Bluetooth"])
+        self.mode.setCurrentText(self.settings["mode"])
+        self.mode.currentTextChanged.connect(self.saveConfig)
+
+        self.portOptions = QComboBox()
+        self.portTimer = QTimer(self)
+        self.portTimer.timeout.connect(self.updatePorts)
+        self.portTimer.start(1000)
+        self.updatePorts()
 
         addLayout.addWidget(self.os, 3, 1)
         addLayout.addWidget(self.mode, 3, 2)
@@ -71,20 +91,27 @@ class MainWindow(QMainWindow):
         recordButton = QPushButton("Record custom Macro")
         recordButton.clicked.connect(self.openRecordMacro)
         addLayout.addWidget(recordButton, 4, 1, 1, 2)
+        addLayout.addWidget(self.portOptions, 5, 1, 1, 2)
 
         buttonContainer = QWidget()
         buttonLayout = QGridLayout(buttonContainer)
         buttonLayout.setAlignment(Qt.AlignCenter)
 
         uploadButton = QPushButton("Upload")
-        uploadButton.clicked.connect(self.uploadPorgram)
+        uploadButton.clicked.connect(self.uploadProgram)
         uploadButton.setObjectName("uploadButton")
         uploadStatusContainer = QWidget()
         uploadStatusContainer.setObjectName("uplaodStatus")
         self.outputLabel = QLabel()
         self.outputLabel.setWordWrap(True)
+        self.outputLabel.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        self.outputLabel.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.outputScroll = QScrollArea()
+        self.outputScroll.setWidgetResizable(True)
+        self.outputScroll.setFixedHeight(150)
+        self.outputScroll.setWidget(self.outputLabel)
         self.uploadStatusLayout = QVBoxLayout(uploadStatusContainer)
-        self.uploadStatusLayout.addWidget(self.outputLabel)
+        self.uploadStatusLayout.addWidget(self.outputScroll)
 
         self.counter = 0
 
@@ -100,6 +127,19 @@ class MainWindow(QMainWindow):
 
                     buttonLayout.addWidget(button, j, i)
 
+        buttonRotCCW = QPushButton("Rotary CCW")
+        buttonRotCCW.setObjectName(f"button b11")
+        buttonRotCW = QPushButton("Rotary CW")
+        buttonRotCW.setObjectName(f"button b12")
+        buttonRot = QPushButton("Rotary Button")
+        buttonRot.setObjectName("button b13")
+        buttonLayout.addWidget(buttonRotCCW, 4, 1)
+        buttonLayout.addWidget(buttonRotCW, 4, 2)
+        buttonLayout.addWidget(buttonRot, 4, 3)
+        self.buttons["b11"] = buttonRotCCW
+        self.buttons["b12"] = buttonRotCW
+        self.buttons["b13"] = buttonRot
+
         self.loadButtons()
 
         mainLayout.addWidget(header, 1, 1, 1, 2)
@@ -107,6 +147,21 @@ class MainWindow(QMainWindow):
         mainLayout.addWidget(buttonContainer, 2, 1)
         mainLayout.addWidget(uploadButton, 3, 1, 1, 2)
         mainLayout.addWidget(uploadStatusContainer, 4, 1, 1, 2)
+
+    def updatePorts(self):
+        ports = [p.systemLocation() for p in QSerialPortInfo.availablePorts()]
+        current = self.portOptions.currentText()
+        if ports == [self.portOptions.itemText(i) for i in range(self.portOptions.count())]: return
+
+        self.portOptions.blockSignals(True)
+        self.portOptions.clear()
+        self.portOptions.addItems(ports)
+        if current in ports: self.portOptions.setCurrentText(current)
+        self.portOptions.blockSignals(False)
+
+    def saveConfig(self, *args):
+        self.settings = {"os": self.os.currentText(), "mode": self.mode.currentText()}
+        with open("config.json", "w", encoding="utf-8") as file: json.dump({"settings": self.settings, **self.buttonFunctions}, file, indent=4)
 
     def addbuttons(self):
         appI = self.appOptions.currentIndex()
@@ -117,23 +172,13 @@ class MainWindow(QMainWindow):
         task = self.options2[appI][taskI]
         task = task.replace(" ", "")
         print(app, task, btnI+1)
-        btn = self.findChild(QPushButton, f"button b{btnI+1}")
+        btn = self.buttons.get(f"b{btnI+1}")
 
         if btn:
             btn.setText(f"{app}\n{task}")
             self.buttonFunctions[f"b{btnI+1}"] = {"app": str(app),"task": str(task)}
-            print(self.buttonFunctions)
-            with open("config.json", "w", encoding="utf-8") as file:
-                json.dump(self.buttonFunctions, file, indent=4)
-                print(self.buttonFunctions)
-                print("wrote to file")
-
-
-        # lines = file.read_text().splitlines()
-        # if 0 < lineb1 <= len(lines):
-        #     lines[lineb1-1] = new_line
-        #
-        # file.write_text("\n".join(lines)+"\n")
+            self.saveConfig()
+            print("wrote to file")
 
     def loadButtons(self):
         print("Loading buttons...")
@@ -150,16 +195,27 @@ class MainWindow(QMainWindow):
             else:
                 print(f"Button not found: {btn}")
 
-    def uploadPorgram(self):
-        command = "arduino-cli compile -b esp32:esp32:esp32s3"
-        commandUpload = "arduino-cli compile --upload --fqbn esp32:esp32:esp32 --port /dev/ttyUSB0"
-        output = subprocess.check_output(command, shell=True, text=True)
-        
+    def uploadProgram(self):
+        port = self.portOptions.currentText()
+        if not port:
+            self.outputLabel.setText("No port selected")
+            return
 
-app = QApplication()
-with open("main.qss", "r") as f:
-    _style = f.read()
-    app.setStyleSheet(_style)
+        addCode()
+        fqbn = "esp32:esp32:esp32s3:USBMode=default" if self.mode.currentText() == "Wired" else "esp32:esp32:esp32"
+        command = ["arduino-cli", "compile", "--upload", "--fqbn", fqbn, "--port", port, "."]
+        self.outputLabel.setText("Uploading...")
+        self.outputLabel.repaint()
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, timeout=600)
+            self.outputLabel.setText(result.stdout + result.stderr)
+        except (FileNotFoundError, subprocess.TimeoutExpired) as e: self.outputLabel.setText(str(e))
+
+
+app = QApplication(sys.argv)
+try:
+    with open("main.qss", "r") as f: app.setStyleSheet(f.read())
+except FileNotFoundError: print("main.qss not found")
 window = MainWindow()
 window.show()
 app.exec()

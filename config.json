@@ -1,4 +1,8 @@
 {
+    "settings": {
+        "os": "Linux",
+        "mode": "Bluetooth"
+    },
     "b1": {
         "app": "Slack",
         "task": "Home"
@@ -8,35 +12,47 @@
         "task": "SchematicEditor"
     },
     "b5": {
-        "app": "Broswer",
-        "task": "Google"
+        "app": "FreeCAD",
+        "task": "BIM"
     },
     "b8": {
-        "app": "Special Keys",
-        "task": "VolumeUP"
+        "app": "OBS Studio",
+        "task": "Profile1"
     },
     "b9": {
         "app": "Special Keys",
-        "task": "VolumeDOWN"
+        "task": "VolumeUP"
     },
     "b10": {
-        "app": "OBS Studio",
-        "task": "Profile2"
-    },
-    "b7": {
         "app": "Special Keys",
         "task": "MuteVolume"
     },
-    "b6": {
-        "app": "Broswer",
+    "b7": {
+        "app": "Browser",
         "task": "GMail"
     },
+    "b6": {
+        "app": "Browser",
+        "task": "Youtube"
+    },
     "b4": {
-        "app": "Broswer",
-        "task": "Google"
+        "app": "FreeCAD",
+        "task": "Assembly"
     },
     "b3": {
-        "app": "FreeCAD",
-        "task": "ParametricBody"
+        "app": "KiCad",
+        "task": "PCBEditor"
+    },
+    "b11": {
+        "app": "Special Keys",
+        "task": "VolumeUP"
+    },
+    "b12": {
+        "app": "Special Keys",
+        "task": "VolumeDOWN"
+    },
+    "b13": {
+        "app": "Special Keys",
+        "task": "MuteVolume"
     }
 }

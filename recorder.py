@@ -3,7 +3,7 @@ import time
 from pynput import keyboard
 from PySide6.QtWidgets import QLabel, QWidget, QGridLayout, QPushButton
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtGui import QCloseEvent, QShowEvent
 
 class RecordWindow(QWidget):
     updateLabel = Signal(str)
@@ -13,22 +13,12 @@ class RecordWindow(QWidget):
         self.setLayout(mainLayout)
         self.setWindowTitle("Macro Recorder Window")
 
-        self.events = [[]]
-        self.current = 0
         self.pressTimes = {}
-        self.waitTimes = []
+        self.lastRelease = None
         self.newText = ""
+        self.listener = None
 
         # adding prev macros
-        with open("macro.json", "r", encoding="utf-8") as file:
-            try:
-                self.savedMacros = json.load(file)
-            except json.JSONDecodeError:
-                self.savedMacros = {}
-
-        macroName = f"m{len(self.savedMacros)+1}"
-        self.savedMacros[macroName] = self.events[self.current]
-
         try:
             with open("macro.json", "r", encoding="utf-8") as file:
                 self.savedMacros = json.load(file)
@@ -44,48 +34,46 @@ class RecordWindow(QWidget):
         # stuff
         self.mainLabel = QLabel("Record Macro")
         self.mainLabel.setAlignment(Qt.AlignCenter)
+        self.mainLabel.setWordWrap(True)
         endButton = QPushButton("Save Macro")
         resetButton = QPushButton("Reset Macro")
         resetButton.clicked.connect(self.resetMacro)
         endButton.clicked.connect(self.addMacro)
-        
+
         self.updateLabel.connect(self.mainLabel.setText)
 
         mainLayout.addWidget(self.mainLabel, 0, 0, 1, 2)
-        self.mainLabel.setText(str(self.events[0]))
-        self.mainLabel.setWordWrap(True)
 
-        self.listener = keyboard.Listener( on_press=self.on_press, on_release=self.on_release)
-        self.listener.start()
+        warning = QLabel("Recording isnt supported yet and wont appear in menu")
+        warning.setAlignment(Qt.AlignCenter)
+        warning.setWordWrap(True)
+        mainLayout.addWidget(warning, 3, 0, 1, 2)
 
         mainLayout.addWidget(endButton, 2, 0)
         mainLayout.addWidget(resetButton, 2, 1)
 
-    def on_press(self, key):
-        # try: self.events[self.current].append({"key":format(key.char), "action": "pressed"}); print(format(key.char), "pressed")
-        # except: self.events[self.current].append({"key":format(key), "action": "pressed"}); print(format(key), "pressed")
-        if self.listener == None or not self.listener.is_alive():
+    def showEvent(self, event: QShowEvent) -> None:
+        if self.listener is None or not self.listener.is_alive():
             self.listener = keyboard.Listener(on_press=self.on_press, on_release=self.on_release)
             self.listener.start()
 
-        keyStr = str(key)
-        if (keyStr not in self.pressTimes): self.pressTimes[keyStr] = time.monotonic()
+        event.accept()
 
-        if len(self.waitTimes) != 0:
-            self.waitTimes.append(round(time.monotonic() - self.waitTimes[-1], 4))
-            self.waitTimes.pop(-2)
-            self.events[self.current].append({"waitTime": self.waitTimes[-1]})
+    def on_press(self, key):
+        keyStr = str(key)
+        if keyStr in self.pressTimes: return
+
+        now = time.monotonic()
+        self.pressTimes[keyStr] = now
+        if self.lastRelease is not None: self.events[self.current].append({"waitTime": round(now - self.lastRelease, 4)})
 
     def on_release(self, key):
-        # self.events[self.current].append({"key":format(key), "time": (time.time()- self.timer)})
-        # print('{0} released'.format(key))
-        # self.newText += f"{self.events[self.current][-1]['key']} + "
-        # self.mainLabel.setText(self.newText)
         keyStr = str(key)
-        startTime = self.pressTimes.pop(keyStr, time.monotonic())
-        duration = round(time.monotonic() - startTime, 4)
+        now = time.monotonic()
+        startTime = self.pressTimes.pop(keyStr, now)
+        duration = round(now - startTime, 4)
 
-        self.waitTimes.append(time.monotonic())
+        self.lastRelease = now
 
         self.events[self.current].append({"key": keyStr, "time": duration})
         self.newText += f"{keyStr} + "
@@ -102,15 +90,16 @@ class RecordWindow(QWidget):
         self.events.append([])
         self.current += 1
 
+        self.pressTimes.clear()
+        self.lastRelease = None
         self.newText = ""
         self.mainLabel.setText(self.newText)
 
     def resetMacro(self):
-        self.events[-1] = []
-        self.waitTimes.clear()
+        self.events[self.current] = []
+        self.lastRelease = None
         self.pressTimes.clear()
         self.newText = ""
-        print(self.events)
         self.mainLabel.setText(self.newText)
 
     def closeEvent(self, event: QCloseEvent) -> None:
@@ -118,11 +107,3 @@ class RecordWindow(QWidget):
             self.listener.stop()
 
         event.accept()
-
-# app = QApplication()
-# with open("main.qss", "r") as f:
-#     _style = f.read()
-#     app.setStyleSheet(_style)
-# window = RecordWindow()
-# window.show()
-# app.exec()
