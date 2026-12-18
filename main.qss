@@ -1,4 +1,4 @@
-* {border: 1px solid; font-family: maple mono;}
+* {border: 1px solid; font-family: system-ui;}
 
 QLabel#header{
     font-size: 25px;
